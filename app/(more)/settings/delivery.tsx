@@ -5,7 +5,7 @@ import { api } from "../../../src/lib/api";
 import { useAuth } from "../../../src/context/AuthContext";
 import { apiErrorMessage, asList, fm } from "../../../src/lib/format";
 import { Button, Card, EmptyState, Field, Input, Pill, Sheet, T, toast } from "../../../src/components/ui";
-import { AddButton, ConfirmSheet, Segmented, SelectField, SwitchRow } from "../../../src/components/kit";
+import { AddButton, ConfirmSheet, Segmented, SwitchRow } from "../../../src/components/kit";
 import { SettingsScreen } from "../../../src/components/settings/bits";
 import { C } from "../../../src/theme";
 
@@ -86,7 +86,7 @@ export default function DeliveryOptions() {
     const payload: any = {
       name,
       kind: form.provider === "SHIPBUBBLE" ? "DELIVERY" : form.kind,
-      provider: form.provider,
+      provider: "MANUAL",
       description: form.description.trim() || null,
       isActive: form.isActive,
       ...(form.provider === "MANUAL" ? { baseFee } : {}),
@@ -219,21 +219,7 @@ export default function DeliveryOptions() {
           <Field label="Name" hint='e.g. "Delivery rider", "Pick up at store"'>
             <Input value={form.name} onChangeText={(v) => setForm({ ...form, name: v })} placeholder="Delivery rider" maxLength={200} />
           </Field>
-          <Field label="Provider">
-            <SelectField
-              value={form.provider}
-              options={[
-                { value: "MANUAL", label: "Manual delivery or pickup" },
-                { value: "SHIPBUBBLE", label: "Shipbubble courier" },
-              ]}
-              onChange={(provider) => setForm({ ...form, provider: provider as "MANUAL" | "SHIPBUBBLE", ...(provider === "SHIPBUBBLE" ? { kind: "DELIVERY" as const } : {}) })}
-            />
-          </Field>
-          {form.provider === "SHIPBUBBLE" ? (
-            <T w="regular" size={12} color={C.ink400} style={{ lineHeight: 18 }}>
-              Courier rates are quoted at storefront checkout. Configure your pickup address and package defaults in Settings → Shipbubble shipping, and add shipping weight to each product.
-            </T>
-          ) : null}
+          <T w="regular" size={12} color={C.ink400}>Shipbubble is added automatically when the platform and Main Branch address are configured.</T>
           {form.provider === "MANUAL" ? <Field label="Kind">
             <Segmented
               options={[

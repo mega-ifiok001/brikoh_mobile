@@ -89,6 +89,7 @@ function Gate() {
           <Stack.Screen name="order/[id]" />
           <Stack.Screen name="wallet" />
           <Stack.Screen name="customers" />
+          <Stack.Screen name="shop" />
           <Stack.Screen name="(more)" />
         </Stack.Protected>
         <Stack.Protected guard={isAuthed && !isOnboarded}>

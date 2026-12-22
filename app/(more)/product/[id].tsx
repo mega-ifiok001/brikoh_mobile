@@ -1,6 +1,7 @@
 // Product create (id = "new") and edit. Mirrors the web Products form: same endpoints,
 // payload building and validation. Image upload isn't available on mobile yet, so images are URLs.
 import { useCallback, useEffect, useState } from "react";
+import ShippingFields from "../../../src/components/stock/ShippingFields";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Image } from "expo-image";
@@ -42,6 +43,8 @@ interface FormState {
   costPrice: string;
   discountPrice: string;
   shippingWeightKg: string;
+  shipbubbleCategoryId: string;
+  shipbubbleBoxSizeId: string;
   description: string;
   categoryId: string;
   unitId: string;
@@ -59,6 +62,8 @@ const BLANK: FormState = {
   costPrice: "",
   discountPrice: "",
   shippingWeightKg: "",
+  shipbubbleCategoryId: "",
+  shipbubbleBoxSizeId: "",
   description: "",
   categoryId: "",
   unitId: "",
@@ -81,6 +86,8 @@ function formFromProduct(x: any): FormState {
     costPrice: x.costPrice != null ? String(x.costPrice) : "",
     discountPrice: x.discountPrice != null ? String(x.discountPrice) : "",
     shippingWeightKg: x.shippingWeightKg != null ? String(x.shippingWeightKg) : "",
+    shipbubbleCategoryId: x.shipbubbleCategoryId != null ? String(x.shipbubbleCategoryId) : "",
+    shipbubbleBoxSizeId: x.shipbubbleBoxSizeId != null ? String(x.shipbubbleBoxSizeId) : "",
     description: x.description || "",
     categoryId: x.categoryId || x.category?.id || "",
     unitId: x.unitId || x.unit?.id || "",
@@ -178,6 +185,7 @@ export default function ProductScreen() {
       return setFormErr("Discount price must be lower than the price and have at most 2 decimal places.");
     }
     const shippingWeightKg = form.shippingWeightKg.trim() ? Number(form.shippingWeightKg) : null;
+    if (!!form.shipbubbleCategoryId !== !!form.shipbubbleBoxSizeId) return setFormErr("Choose both a Shipbubble category and package size, or clear both.");
     if (shippingWeightKg != null && (!Number.isFinite(shippingWeightKg) || shippingWeightKg < 0.001 || shippingWeightKg > 99999.999 || !/^\d+(?:\.\d{1,3})?$/.test(form.shippingWeightKg.trim()))) {
       return setFormErr("Shipping weight must be between 0.001 and 99,999.999 kg with up to 3 decimal places.");
     }
@@ -276,6 +284,10 @@ export default function ProductScreen() {
       else if (editing) payload.discountPrice = null;
       if (shippingWeightKg != null) payload.shippingWeightKg = shippingWeightKg;
       else if (editing) payload.shippingWeightKg = null;
+      if (form.shipbubbleCategoryId) payload.shipbubbleCategoryId = Number(form.shipbubbleCategoryId);
+      else if (editing) payload.shipbubbleCategoryId = null;
+      if (form.shipbubbleBoxSizeId) payload.shipbubbleBoxSizeId = Number(form.shipbubbleBoxSizeId);
+      else if (editing) payload.shipbubbleBoxSizeId = null;
       if (categoryId) payload.categoryId = categoryId;
       else if (editing) payload.categoryId = null;
       if (unitId) payload.unitId = unitId;
@@ -496,6 +508,7 @@ export default function ProductScreen() {
           <Field label="Shipping weight (kg)" hint="Required for Shipbubble quotes. Enter the packed product weight, up to 3 decimal places.">
             <Input value={form.shippingWeightKg} onChangeText={(t) => set({ shippingWeightKg: t.replace(/[^0-9.]/g, "") })} keyboardType="decimal-pad" placeholder="e.g. 0.500" />
           </Field>
+          <ShippingFields category={form.shipbubbleCategoryId} box={form.shipbubbleBoxSizeId} onChange={set} />
 
           <SelectField label="Category" value={form.categoryId} options={catOptions} onChange={(v) => set({ categoryId: v })} placeholder="No category" />
           {form.categoryId === "__new" ? (

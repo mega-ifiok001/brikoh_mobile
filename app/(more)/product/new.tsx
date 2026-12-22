@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import ShippingFields from "../../../src/components/stock/ShippingFields";
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
@@ -33,6 +34,8 @@ const blank = () => ({
   costPrice: "",
   discountPrice: "",
   shippingWeightKg: "",
+  shipbubbleCategoryId: "",
+  shipbubbleBoxSizeId: "",
   lowStockThreshold: "",
 });
 
@@ -226,6 +229,7 @@ export default function NewProductScreen() {
     const lowStock = form.lowStockThreshold.trim() ? Number(form.lowStockThreshold) : null;
     if (lowStock !== null && (!Number.isInteger(lowStock) || lowStock < 0)) { setStep(2); setError("The low-stock reminder must be a whole number of zero or more."); return; }
     const shippingWeightKg = form.shippingWeightKg.trim() ? Number(form.shippingWeightKg) : null;
+    if (!!form.shipbubbleCategoryId !== !!form.shipbubbleBoxSizeId) { setStep(2); setError("Choose both a Shipbubble category and package size, or clear both."); return; }
     if (shippingWeightKg !== null && (!Number.isFinite(shippingWeightKg) || shippingWeightKg < 0.001 || shippingWeightKg > 99999.999 || !/^\d+(?:\.\d{1,3})?$/.test(form.shippingWeightKg.trim()))) { setStep(2); setError("Shipping weight must be between 0.001 and 99,999.999 kg with up to 3 decimal places."); return; }
     if (optionsEnabled && (!validateOptions())) { setStep(1); return; }
 
@@ -252,6 +256,8 @@ export default function NewProductScreen() {
       if (costPrice !== null) payload.costPrice = costPrice;
       if (discountPrice !== null) payload.discountPrice = discountPrice;
       if (shippingWeightKg !== null) payload.shippingWeightKg = shippingWeightKg;
+      if (form.shipbubbleCategoryId) payload.shipbubbleCategoryId = Number(form.shipbubbleCategoryId);
+      if (form.shipbubbleBoxSizeId) payload.shipbubbleBoxSizeId = Number(form.shipbubbleBoxSizeId);
       if (categoryId && categoryId !== "__new") payload.categoryId = categoryId;
       if (unitId && unitId !== "__new") payload.unitId = unitId;
       if (lowStock !== null) payload.lowStockThreshold = lowStock;
@@ -435,6 +441,7 @@ export default function NewProductScreen() {
                 <Field label="Shipping weight (kg)" hint="Optional unless you offer Shipbubble delivery. Use the packed product weight, up to 3 decimal places.">
                   <Input value={form.shippingWeightKg} onChangeText={(value) => update({ shippingWeightKg: value.replace(/[^0-9.]/g, "") })} placeholder="e.g. 0.500" keyboardType="decimal-pad" />
                 </Field>
+                <ShippingFields category={form.shipbubbleCategoryId} box={form.shipbubbleBoxSizeId} onChange={update} />
                 <Field label="Remind me when stock gets low" hint="Brikoh will flag the product when stock reaches this number.">
                   <Input value={form.lowStockThreshold} onChangeText={(value) => update({ lowStockThreshold: digits(value) })} placeholder="e.g. 5" keyboardType="number-pad" />
                 </Field>

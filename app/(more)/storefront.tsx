@@ -1,3 +1,4 @@
+import MarketplacePayments from "../../src/components/settings/MarketplacePayments";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Image, Linking, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { router } from "expo-router";
@@ -39,7 +40,7 @@ export default function StorefrontStudio() {
           onChange={(v) => setTab(v as Tab)}
         />
       </View>
-      <View style={{ flex: 1 }}>{tab === "branding" ? <Studio /> : tab === "campaigns" ? <Campaigns /> : <Payments />}</View>
+      <View style={{ flex: 1 }}>{tab === "branding" ? <Studio /> : tab === "campaigns" ? <Campaigns /> : <MarketplacePayments />}</View>
     </Page>
   );
 }
@@ -235,6 +236,7 @@ function Studio() {
           </View>
         </View>
         {subdomain ? <Button label="Open preview" icon="open-outline" variant="dark" small onPress={openPreview} /> : null}
+        {subdomain ? <Button label="Shop in app" icon="cart-outline" variant="outline" small onPress={() => router.push("/shop")} /> : null}
       </Card>
 
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
@@ -616,146 +618,5 @@ function Campaigns() {
         confirmLabel="Delete campaign"
       />
     </View>
-  );
-}
-
-/* ----------------------------------- Payments -------------------------------- */
-
-function Payments() {
-  const [status, setStatus] = useState<any>(null);
-  const [settlements, setSettlements] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [publicKey, setPublicKey] = useState("");
-  const [secretKey, setSecretKey] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res: any = await api.get("/api/dashboard/payments/provider");
-      setStatus(res);
-      if (res?.publicKey) setPublicKey(res.publicKey);
-    } catch (e: any) {
-      setError(e?.status === 403 ? "Only the store owner can manage payment keys." : apiErrorMessage(e, "Couldn't load payment settings."));
-    }
-    try {
-      const sRes: any = await api.get("/api/dashboard/payments/settlements");
-      setSettlements(Array.isArray(sRes?.settlements) ? sRes.settlements : []);
-    } catch {
-      setSettlements([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const configured = status?.configured === true;
-
-  const save = async () => {
-    if (!publicKey.trim() || !secretKey.trim()) {
-      toast.error("Enter both your public and secret keys.");
-      return;
-    }
-    setSaving(true);
-    try {
-      await api.put("/api/dashboard/payments/provider", { provider: "paystack", publicKey: publicKey.trim(), secretKey: secretKey.trim() });
-      toast.success("Payment keys saved. Your storefront can now take card payments.");
-      setSecretKey("");
-      load();
-    } catch (e: any) {
-      toast.error(apiErrorMessage(e, "Couldn't save the payment provider."));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <View style={{ padding: 16, gap: 12 }}>
-        <Skeleton h={70} />
-        <Skeleton h={52} />
-        <Skeleton h={52} />
-      </View>
-    );
-  }
-
-  return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-      <T w="display" size={17}>
-        Online payments
-      </T>
-      <T w="regular" size={12.5} color={C.ink400} style={{ marginTop: -8 }}>
-        Bring your own Paystack keys. The secret key is encrypted at rest and never returned in full.
-      </T>
-
-      <Card style={{ padding: 14, flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: configured ? "#dcf2e4" : C.gold100, alignItems: "center", justifyContent: "center" }}>
-          <Ionicons name={configured ? "checkmark" : "key-outline"} size={19} color={configured ? C.leaf500 : C.gold600} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <T w="extra" size={14}>
-            {configured ? "Paystack connected" : "No provider connected yet"}
-          </T>
-          <T w="regular" size={12} color={C.ink400}>
-            {configured ? (status?.secretKeyMasked ? `Secret: ${status.secretKeyMasked}` : "Storefront checkout accepts online payment.") : "Add your Paystack keys to accept card payments online."}
-          </T>
-        </View>
-      </Card>
-
-      {error ? (
-        <T w="semi" size={13} color={C.danger500}>
-          {error}
-        </T>
-      ) : (
-        <>
-          <Field label="Public key">
-            <Input value={publicKey} onChangeText={setPublicKey} placeholder="pk_live_... or pk_test_..." autoCapitalize="none" autoCorrect={false} />
-          </Field>
-          <Field label="Secret key" hint={configured ? "Enter a new secret to replace the current one." : "From Paystack, Settings, API keys."}>
-            <Input value={secretKey} onChangeText={setSecretKey} placeholder="sk_live_... or sk_test_..." secureTextEntry autoCapitalize="none" autoCorrect={false} />
-          </Field>
-          <Button label="Save keys" icon="checkmark" onPress={save} busy={saving} />
-        </>
-      )}
-
-      <T w="display" size={17} style={{ marginTop: 8 }}>
-        Settlements
-      </T>
-      <T w="regular" size={12.5} color={C.ink400} style={{ marginTop: -8 }}>
-        Live from Paystack for paid orders.
-      </T>
-      <Card style={{ paddingHorizontal: 14, paddingVertical: 4 }}>
-        {settlements.length === 0 ? (
-          <T w="semi" size={13} color={C.ink400} style={{ textAlign: "center", paddingVertical: 22 }}>
-            Paid online orders appear here with their settlement status.
-          </T>
-        ) : (
-          settlements.map((s, i) => (
-            <View key={s.orderId || s.reference || i} style={{ paddingVertical: 12, gap: 4, borderBottomWidth: i === settlements.length - 1 ? 0 : 1, borderBottomColor: C.cream100 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                <T w="bold" size={12.5} style={{ flex: 1 }} numberOfLines={1}>
-                  {s.reference || "No reference"}
-                </T>
-                <Money v={s.total} currency={s.currency || "NGN"} size={14} />
-              </View>
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                <T w="regular" size={11.5} color={C.ink400}>
-                  {fd(s.paidAt)}
-                </T>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                  <StatusPill status={s.transactionStatus || "unknown"} />
-                  {s.settlement?.status === "SETTLED" ? <Pill tone="green">Settled</Pill> : <T w="regular" size={11.5} color={C.ink400}>Settlement unavailable</T>}
-                </View>
-              </View>
-            </View>
-          ))
-        )}
-      </Card>
-    </ScrollView>
   );
 }
