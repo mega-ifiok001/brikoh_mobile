@@ -140,7 +140,14 @@ export default function Shop() {
     try {
       const res = await api.publicPost(checkout, body, method === "flutterwave" && attempt.current ? { "Idempotency-Key": attempt.current.key } : undefined);
       setOrder(res); setStatus(null); setCart([]); attempt.current = null;
-      if (res.payment?.redirectUrl) await Linking.openURL(res.payment.redirectUrl);
+      if (method === "flutterwave") {
+        if (!res.payment?.redirectUrl) {
+          setError("The order was created, but Flutterwave did not return a payment link. Refresh the order status or contact the seller.");
+        } else {
+          try { await Linking.openURL(res.payment.redirectUrl); }
+          catch { setError("The order was created. Tap Open payment page to continue to Flutterwave."); }
+        }
+      }
     } catch (e: any) {
       if (["SHIPBUBBLE_QUOTE_EXPIRED", "SHIPBUBBLE_QUOTE_MISMATCH", "SHIPBUBBLE_RATE_NOT_FOUND"].includes(e?.code)) { setQuote(null); setChoice(""); }
       setError(message(e));
